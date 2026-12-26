@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 6
+names: ['capsule', 'oval tablet', 'polygon', 'square tablet', 'tablet', 'triangle']
+
+roboflow:
+  workspace: national-chung-cheng-university-miweg
+  project: shape_medicine
+  version: 10
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/national-chung-cheng-university-miweg/shape_medicine/dataset/10
