@@ -89,14 +89,19 @@ def main():
                 if c is None:
                     skipped += 1
                     continue
-                rows.append({**shapes.measure(c), "label": MAP[name], "image": img_p.name})
+                bx, by, bw, bh = cv2.boundingRect(c)
+                rows.append({**shapes.measure(c), "label": MAP[name], "image": img_p.name,
+                             "path": str(img_p), "bx": bx, "by": by, "bw": bw, "bh": bh})
     df = pd.DataFrame(rows)
     # Roboflow ajoute des copies augmentées (retournées / tournées) : même pilule, mêmes mesures.
     # On garde un exemplaire par pilule pour ne pas gonfler artificiellement l'entraînement.
     df["source"] = df["image"].str.split(".rf.").str[0]
-    cle = df[["aspect", "circularity", "extent"]].round(2).astype(str).agg("|".join, axis=1) + df["source"]
+    df = df.sort_values(["source", "label", "area"]).reset_index(drop=True)
+    copie = (df["source"].eq(df["source"].shift()) & df["label"].eq(df["label"].shift())
+             & ((df["area"] - df["area"].shift()).abs() / df["area"] < 0.03)
+             & ((df["aspect"] - df["aspect"].shift()).abs() < 0.08))
     n0 = len(df)
-    df = df[~cle.duplicated()].drop(columns="source")
+    df = df[~copie].drop(columns="source")
     print(f"{n0 - len(df)} copies augmentées supprimées")
     df.to_csv("features.csv", index=False)
     print(f"features.csv : {len(df)} objets ({skipped} boîtes sans contour détecté)")

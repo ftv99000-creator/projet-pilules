@@ -32,8 +32,9 @@ if __name__ == "__main__":
     print(df["label"].value_counts().to_string())
     model, s_tr, s_va, _ = classifier.train(df)
     print(f"Précision entraînement : {s_tr:.3f} | validation : {s_va:.3f}")
+    model = classifier.fit_all(df)                        # modèle final : toutes les données
     classifier.save(model)
-    plt.plot(model[-1].loss_curve_)
+    plt.plot(model[-1].estimators_[0].loss_curve_)
     plt.xlabel("itération"); plt.ylabel("perte"); plt.title("Courbe d'apprentissage")
     plt.savefig("results/courbe_perte.png", dpi=120)
     print("Modèle -> models/mlp.joblib ; courbe -> results/courbe_perte.png")
