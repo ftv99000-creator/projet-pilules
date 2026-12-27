@@ -55,7 +55,8 @@ def morphology_demo(mask, ksize=5):
     }
 
 
-def local_mask(img, min_contrast=18, frac=0.6):
+def local_mask(img, min_contrast=18, frac=0.6,
+               use_polarity=True, remove_shadows=True):
     """Masque robuste à l'éclairage inégal et aux ombres.
     1. fond local = médiane très large (sur image réduite), soustrait de l'image ;
     2. seuillage Otsu de l'écart (avec un contraste minimal) ;
@@ -89,7 +90,7 @@ def local_mask(img, min_contrast=18, frac=0.6):
         pol = np.sign(np.median(signed[y:y + bh, x:x + bw][sub & (d >= p)])) or 1.0
         comps.append((i, pol, p))
 
-    if len(comps) <= 60:                                # suppression des ombres
+    if remove_shadows and len(comps) <= 60:             # suppression des ombres
         grow = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (51, 51))
         bright = [(i, p) for i, pol, p in comps if pol > 0]
         zones = [(cv2.dilate((lab == i).astype(np.uint8), grow), p) for i, p in bright]
@@ -100,8 +101,9 @@ def local_mask(img, min_contrast=18, frac=0.6):
     for i, pol, p in comps:
         x, y, bw, bh, _ = st[i]
         sub = lab[y:y + bh, x:x + bw] == i
-        keep = sub & (diff[y:y + bh, x:x + bw] > max(thr, frac * p)) \
-                   & (signed[y:y + bh, x:x + bw] * pol > 0)
+        keep = sub & (diff[y:y + bh, x:x + bw] > max(thr, frac * p))
+        if use_polarity:
+            keep = keep & (signed[y:y + bh, x:x + bw] * pol > 0)
         out[y:y + bh, x:x + bw][keep] = 255
     return cv2.medianBlur(out, 7)                       # lisse le contour
 
@@ -133,15 +135,17 @@ def merge_and_fill(mask, gap=17, max_ratio=1.2):
     return out
 
 
-def segment(img, method="auto", background="white", ksize=7):
+def segment(img, method="auto", background="white", ksize=7,
+            use_polarity=True, remove_shadows=True, use_convex_hull=True):
     """Pipeline de segmentation complet. Retourne (masque propre, étapes).
     method='auto' : fond local (recommandé) ; sinon global/otsu/adaptatif/saturation."""
     gray, sat, _ = preprocess(img)
     masks = threshold_all(gray, sat, background)
-    masks["auto"] = local_mask(img)
+    masks["auto"] = local_mask(img, use_polarity=use_polarity,
+                               remove_shadows=remove_shadows)
     raw = masks[method]
     clean = clean_mask(raw, ksize)
-    if method == "auto":
+    if method == "auto" and use_convex_hull:
         clean = merge_and_fill(clean)
     steps = {"gris": gray, "saturation": sat, f"seuil_{method}": raw, "masque": clean}
     steps.update({f"seuil_{k}": v for k, v in masks.items() if k != method})

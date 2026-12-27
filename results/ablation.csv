@@ -1,0 +1,6 @@
+configuration,objets_entraînement,MAE,comptage_exact_%,classification_objets_%
+complet,212,0.023,97.67,79.07
+sans polarite,218,0.023,97.67,79.55
+sans suppression des ombres,216,0.116,88.37,63.83
+sans enveloppe convexe,208,0.023,97.67,74.42
+sans dedoublonnage,403,0.023,97.67,72.09

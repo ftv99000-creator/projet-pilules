@@ -1,5 +1,6 @@
 """Évaluation sur images/test avec ground_truth.csv (F10, F13).
 Usage : python -m src.evaluate"""
+import argparse
 from pathlib import Path
 
 import pandas as pd
@@ -41,14 +42,47 @@ def confusion(model, test_dir="images/test", gt_file="ground_truth_objects.csv",
     return pd.crosstab(p.reel, p.predit).reindex(index=CLASSES, columns=CLASSES, fill_value=0)
 
 
+THRESHOLD_METHODS = ["global", "otsu", "adaptatif", "saturation", "auto"]
+
+
+def compare_threshold_methods(gt, test_dir="images/test", output=None):
+    """Compare les méthodes de seuillage sur le comptage des objets."""
+    rows = []
+    for method in THRESHOLD_METHODS:
+        res, _ = evaluate(None, gt, test_dir=test_dir, method=method)
+        rows.append({
+            "méthode": method,
+            "MAE": round(res["MAE"], 3),
+            "comptage_exact_%": round(res["comptage_exact_%"], 2),
+        })
+    table = pd.DataFrame(rows)
+    if output:
+        out = Path(output)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(out, index=False)
+    return table
+
+
 if __name__ == "__main__":
-    gt = pd.read_csv("ground_truth.csv")
+    ap = argparse.ArgumentParser(description="Évalue la classification et les méthodes de seuillage")
+    ap.add_argument("--test-dir", default="images/test")
+    ap.add_argument("--gt", default="ground_truth.csv")
+    ap.add_argument("--threshold-output", default="results/comparatif_seuillage.csv")
+    args = ap.parse_args()
+
+    gt = pd.read_csv(args.gt)
     model = classifier.load()
     for nom, m in [("MLP", model), ("Règles", None)]:
-        res, detail = evaluate(m, gt)
+        res, detail = evaluate(m, gt, test_dir=args.test_dir)
         print(nom, {k: round(v, 2) for k, v in res.items()})
         detail.to_csv(f"results/evaluation_{nom}.csv", index=False)
-        cm = confusion(m)
+        cm = confusion(m, test_dir=args.test_dir)
         if cm is not None:
             print(f"Matrice de confusion ({nom}) :\n{cm}")
             cm.to_csv(f"results/confusion_{nom}.csv")
+
+    print("\nComparaison des méthodes de seuillage (comptage)")
+    threshold_table = compare_threshold_methods(gt, test_dir=args.test_dir,
+                                                 output=args.threshold_output)
+    print(threshold_table.to_string(index=False))
+    print(f"\nTableau -> {args.threshold_output}")

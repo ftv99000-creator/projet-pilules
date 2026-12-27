@@ -1,0 +1,6 @@
+classificateur,validation_croisee_%,validation_equilibree_%,test_%,test_equilibre_%
+MLP seul,82.55,83.58,83.72,88.31
+Comité de 10 MLP,81.13,82.44,79.07,85.41
+SVM RBF,79.72,80.38,90.7,91.88
+Forêt aléatoire,81.6,82.66,88.37,89.66
+KNN k=5,75.94,76.91,86.05,87.44
