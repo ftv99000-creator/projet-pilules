@@ -100,6 +100,8 @@ python -m src.counter chemin/image.jpg       # une image (options : --model none
 | **R10** | **Même données, MLP réentraîné avec 20 graines (M17) et validation croisée par photo (212 objets)** | **0,02** | **97,7 %** | **76,3 % ± 8,3 (min 55,8 %, max 86,0 %)** ; **validation croisée 82,5 % à 83,5 %** | 51,2 % |
 | **R11** | **Résultat final : comité de 10 MLP (alpha 0,001), modèle entraîné sur les 212 objets (M19)** | **0,02** | **97,7 %** | **79,1 % (34 sur 43)** | **51,2 %** |
 
+| **R12** | **Test reproductible des objets collés sur 72 scènes synthétiques** | **0,33 au niveau dense avec watershed** | **83 % au niveau dense avec watershed** | - | - |
+
 Étude d'ablation finale sur les 43 images de test :
 
 | Configuration | Objets d'entraînement | MAE | Comptage exact | Classification objets |
@@ -141,9 +143,9 @@ Cette comparaison démontre que les seuillages fixes échouent sur les variation
 | Niveau | Images | Objets | MAE | Comptage exact |
 |---|---:|---:|---:|---:|
 | 1 : 3 à 8 objets | 5 | 27 | 0,400 | 60 % |
-| 2 : 9 à 18 objets | 5 | 62 | 1,200 | 0 % |
-| 3 : 19 à 30 objets | 5 | 106 | 3,000 | 0 % |
-| Global | 15 | 195 | 1,533 | 20 % |
+| 2 : 9 à 18 objets | 5 | 62 | 0,800 | 20 % |
+| 3 : 19 à 30 objets | 5 | 106 | 2,800 | 0 % |
+| Global | 15 | 195 | 1,667 | 26,7 % |
 
 Le MLP entraîné uniquement sur les bonbons synthétiques atteint 97,66 % de classification sur les objets appariés. Cette amélioration démontre aussi une limite importante : le bon comportement de comptage sur une pilule unique ne garantit pas une détection exacte dans une scène dense. Les scènes synthétiques doivent être remplacées par 10 à 15 vraies photographies avec vérité terrain à la main pour la démonstration finale.
 
@@ -273,9 +275,26 @@ Matrice de confusion du meilleur essai (lignes = réel) : ronde 47 / 2 / 3 ; ova
 
 | M25 | Ajout d'une comparaison reproductible des classificateurs classiques dans `tools/compare_classifiers.py`, sur les trois mesures `aspect`, `circularity` et `extent`. Modèles comparés : MLP seul, comité de 10 MLP, SVM RBF, forêt aléatoire et KNN k=5. Validation croisée par photo source : MLP seul 82,55 %, forêt 81,60 %, comité 81,13 %, SVM 79,72 %, KNN 75,94 %. Test sur 43 objets : SVM 90,70 %, forêt 88,37 %, KNN 86,05 %, MLP seul 83,72 %, comité 79,07 %. Résultats CSV : `results/comparatif_classificateurs.csv` ; matrices : `results/confusions_classificateurs/` | `tools/compare_classifiers.py`, `README.md`, `JOURNAL_PROJET.md`, `results/comparatif_classificateurs.csv`, `results/confusions_classificateurs/` | Réponse chiffres à l'appui à la question du choix du MLP |
 
-| M26 | Ajout d'une démonstration reproductible de comptage multi-objets : `tools/make_multi_object.py` génère 15 scènes synthétiques — cinq scènes par niveau, 3 à 30 objets, vérité terrain par image et par objet — puis entraîne `models/multi_object_mlp.joblib`. `tools/evaluate_multi_object.py` calcule la MAE, le comptage exact, la classification objet et une matrice de confusion, exportés dans `results/multi_object/`. Résultat démonstratif : MAE 1,533, comptage exact 20 % globalement, classification 97,66 % ; niveau 1 MAE 0,400 / exact 60 %, niveau 2 MAE 1,200 / exact 0 %, niveau 3 MAE 3,000 / exact 0 % | `tools/make_multi_object.py`, `tools/evaluate_multi_object.py`, `images/multi_object/`, `models/multi_object_mlp.joblib`, `results/multi_object/`, `README.md`, `JOURNAL_PROJET.md` | Le 97,7 % mono-pilule est complété par une vraie évaluation dense |
+| M26 | Ajout d'une démonstration reproductible de comptage multi-objets : `tools/make_multi_object.py` génère 15 scènes synthétiques — cinq scènes par niveau, 3 à 30 objets, vérité terrain par image et par objet — puis entraîne `models/multi_object_mlp.joblib`. `tools/evaluate_multi_object.py` calcule la MAE, le comptage exact, la classification objet et une matrice de confusion, exportés dans `results/multi_object/`. Résultat démonstratif après le watershed : MAE 1,667, comptage exact 26,7 % globalement, classification 97,66 % ; niveau 1 MAE 0,400 / exact 60 %, niveau 2 MAE 0,800 / exact 20 %, niveau 3 MAE 2,800 / exact 0 % | `tools/make_multi_object.py`, `tools/evaluate_multi_object.py`, `images/multi_object/`, `models/multi_object_mlp.joblib`, `results/multi_object/`, `README.md`, `JOURNAL_PROJET.md` | Le 97,7 % mono-pilule est complété par une vraie évaluation dense |
 
 | M27 | Ajout d'une application interactive Streamlit (`app.py`) pour la soutenance. L'utilisateur peut charger une image ou utiliser la webcam, choisir le modèle, la méthode de seuillage, l'aire minimale et les briques de polarité, ombre et enveloppe convexe. L'interface affiche le total, les décomptes par forme, l'image originale, l'image annotée, les étapes intermédiaires, les mesures et un téléchargement CSV. Streamlit ajouté à `requirements.txt` | `app.py`, `requirements.txt`, `README.md`, `JOURNAL_PROJET.md` | Démonstration interactive locale pour la soutenance |
+
+| M28 | Ajout du watershed dans `merge_and_fill` pour séparer les objets collés avant le rendu des contours. Le paramètre `separer=True` est activé par défaut ; les pièces issues du découpage ne sont jamais refusionnées. Création de `tools/test_scenes_denses.py` : 12 scènes par niveau, avec et sans watershed, export des résultats dans `results/scenes_denses_watershed.csv` et comparaison visuelle dans `results/scene_dense_avant_apres.png`. Sur les 19 à 30 objets au contact : sans watershed MAE 3,08, exact 8 % ; avec watershed MAE 0,33, exact 83 %. Les niveaux espacés et serrés restent à MAE 0 et 100 % de comptage exact. Mise à jour des résultats existants des scènes multi-objets : niveau 2 MAE 0,800 / exact 20 %, niveau 3 MAE 2,800 / exact 0 %, global MAE 1,667 / exact 26,7 % | `src/segmentation.py`, `tools/test_scenes_denses.py`, `results/scenes_denses_watershed.csv`, `results/scene_dense_avant_apres.png`, `results/multi_object/*.csv` | F16 watershed implémenté et mesuré |
+
+## M29 : garde-fou sur le watershed
+
+Le watershed coupait des pilules isolées à travers le texte imprimé ou les bandes. La coupure n'est désormais gardée que si chaque morceau est convexe (solidité ≥ 0,9). Fichier : `src/segmentation.py`.
+
+Résultats actuels (ils remplacent R11 et l'ancienne ablation) :
+- Comptage : MAE 0,023, exact 97,67 %
+- Classification (comité de 10 MLP) : 83,72 % sur 43 objets ; validation croisée 81,60 %
+- Ablation (classification) : complet 83,72 % ; sans polarité 79,55 % ; sans ombres 68,09 % ; sans enveloppe convexe 74,42 % ; sans dédoublonnage 72,09 %
+
+## M30 : essai sur photos réelles multi-pilules (non retenu)
+
+18 photos (jeu Medical Pills, Ultralytics). Méthode actuelle : comptage exact 38,9 %, MAE 1,50.
+Essai : fond estimé par le bord, contours de Canny, watershed. Réglé sur les photos 1 à 9 (77,8 %), vérifié sur les photos 10 à 18 (11,1 % contre 33,3 % avec la méthode actuelle). Essai rejeté.
+Limite : le pipeline n'est pas fiable sur des pilules en amas.
 
 ---
 
@@ -296,7 +315,7 @@ Matrice de confusion du meilleur essai (lignes = réel) : ronde 47 / 2 / 3 ; ova
 - **Objectif de classification (90 %) non atteint de façon fiable :** 76,3 % ± 8,3 sur 20 graines (test), 82 à 84 % en validation croisée (R10). Le 90,7 % relevé une fois (R9) était une graine favorable. Un MLP seul est instable sur ~200 exemples ; un comité de MLP (M18) vise à réduire cette variance. Le comptage dépasse l'objectif (97,7 %).
 - **36 objets d'entraînement suspects sur 270 après M12** (96 sur 416 avant ; critères : circularité < 0,3, aspect > 3,5 ou remplissage < 0,5). Restent surtout des objets d'aspect 3,6 à 5,7 (`IMG_8683`, `IMG_8684`, `20230713_0633...`, `20230316_093445645`), cause non identifiée. Historique : 96 objets d'entraînement suspects sur 416 (avant suppression des copies) : circularité < 0,3, aspect > 3,5 ou taux de remplissage < 0,5, surtout sur `IMG_8726`, `IMG_8683`, `IMG_8684` et `20230316_0934...`. Cause identifiée pour deux d'entre elles : texte imprimé sur la pilule (M12). Correction à valider sur les données réelles (relancer import, entraînement, évaluation, `outliers.py`).
 - **Une image de test avec une pilule détectée en deux morceaux** (n° 16, aires 5981 et 3588) ; les trois autres cas (00, 13, 33, 41) sont corrigés par M12. Risque résiduel : une pilule détachée de plus de 17 px ou dont l'enveloppe commune est trop vide reste séparée.
-- **Objets collés :** non gérés (watershed, bonus F14, non implémenté).
+- **Objets collés :** le watershed est implémenté (F16) et améliore nettement les scènes synthétiques au contact (MAE 3,08 → 0,33, exact 8 % → 83 %) ; reste à confirmer sur des objets réels photographiés.
 - **Hypothèse « tablet = ronde » non vérifiée** visuellement.
 - **Ombre très marquée d'une pilule colorée sur papier clair** : peut rester collée à l'objet (cas vu en simulation).
 
@@ -311,7 +330,7 @@ Matrice de confusion du meilleur essai (lignes = réel) : ronde 47 / 2 / 3 ; ova
 3. Améliorer les mesures : circularité sur contour lissé, ajout de la solidité (aire / aire de l'enveloppe convexe) ; comparer par expérience.
 4. Tester d'autres tailles de MLP (par exemple 16, ou 16 + 8) et le réglage d'`alpha` ; envisager une validation croisée par groupes.
 5. Photographier des bonbons à plusieurs objets sur fond uni (10 à 15 photos) pour évaluer vraiment le comptage, avec `ground_truth.csv` rempli à la main.
-6. Implémenter le watershed (objets collés) et, si le temps le permet, le comptage par couleur.
+6. ~~Implémenter le watershed (objets collés)~~ (fait : M28). Valider le watershed sur des photographies réelles ; si le temps le permet, compter par couleur.
 7. ~~Cahier des charges v3~~ (fait, M22).
 8. ~~Notebooks d'explication~~ (faits, M21). Reste : le rapport (8 à 12 pages), la démo et le README final ; citer la source du jeu.
 

@@ -1,0 +1,7 @@
+niveau,watershed,scènes,MAE,comptage exact %,biais (compté - réel)
+"1 : 3 à 8 objets, espacés",non,12,0.0,100,0.0
+"1 : 3 à 8 objets, espacés",oui,12,0.0,100,0.0
+"2 : 9 à 18 objets, serrés",non,12,0.0,100,0.0
+"2 : 9 à 18 objets, serrés",oui,12,0.0,100,0.0
+"3 : 19 à 30 objets, au contact",non,12,3.08,8,-3.08
+"3 : 19 à 30 objets, au contact",oui,12,0.33,83,-0.33
