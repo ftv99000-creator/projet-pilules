@@ -1,0 +1,11 @@
+image,methode,reel,compte,erreur,VP,FP,FN
+mixed2_jpg.rf.cf2c5264a9b7d0a4bcc2b97178cbbc1b.jpg,multiseuil,8,11,3,8,3,0
+mixed2_jpg.rf.cf2c5264a9b7d0a4bcc2b97178cbbc1b.jpg,separation,8,11,3,8,3,0
+mixed3_jpg.rf.4636c8dd7806614649d2ef39d47b752a.jpg,multiseuil,8,11,3,3,8,5
+mixed3_jpg.rf.4636c8dd7806614649d2ef39d47b752a.jpg,separation,8,11,3,3,8,5
+mixed_redbox_jpg.rf.cb5afa9e607f3f934ab97268fbef2dbc.jpg,multiseuil,8,9,1,5,4,3
+mixed_redbox_jpg.rf.cb5afa9e607f3f934ab97268fbef2dbc.jpg,separation,8,9,1,5,4,3
+mixed_redbox_light_jpg.rf.2af70cb29d2d59c892480ea477e42089.jpg,multiseuil,8,5,3,0,5,8
+mixed_redbox_light_jpg.rf.2af70cb29d2d59c892480ea477e42089.jpg,separation,8,5,3,0,5,8
+mixed_whitebox_jpg.rf.9a7d8e6eb7035373dcea8c98ed8b055a.jpg,multiseuil,8,5,3,0,5,8
+mixed_whitebox_jpg.rf.9a7d8e6eb7035373dcea8c98ed8b055a.jpg,separation,8,5,3,0,5,8

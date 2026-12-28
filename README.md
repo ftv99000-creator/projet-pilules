@@ -13,10 +13,10 @@ python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Dans l'interface, chargez une image ou utilisez la webcam. La méthode
-`separation` est sélectionnée par défaut. Vous pouvez vérifier et corriger
-les boîtes dans l'interface, puis télécharger le résultat. Les corrections
-manuelles ne réentraînent pas le modèle.
+Dans l'interface, chargez une image JPG ou PNG. La méthode `separation` est
+sélectionnée par défaut. Vous pouvez vérifier et corriger les boîtes dans
+l'interface, puis télécharger le résultat. Les corrections manuelles ne
+réentraînent pas le modèle.
 
 Pour traiter une image en ligne de commande
 
@@ -105,3 +105,29 @@ existantes avant de le lancer.
 - `src/counter.py` assemble le traitement et produit les résultats.
 - `src/review.py` valide et affiche les corrections manuelles.
 - `app.py` fournit l'interface Streamlit.
+
+## Sélection des méthodes
+
+L'application et la commande de comptage proposent `separation` par défaut
+et `multiseuil` comme solution de repli. Si le modèle de séparation est
+absent, l'interface utilise multiseuil et affiche un avertissement.
+
+Dans les mesures historiques de `results/comparatif_seuillage.csv`, le
+seuil global obtient 30,23 % de comptages exacts et Otsu et la saturation
+seule obtiennent 0 %. Le seuil adaptatif atteint 90,7 % sur ce jeu
+synthétique, contre 97,67 % pour la référence locale. Ces options ont été
+retirées du comptage courant. La saturation reste disponible pour reproduire
+l'entraînement historique et les seuils sont illustrés dans le notebook.
+
+Sur les neuf photos du test historique, séparation obtient un F1 de 0,744
+contre 0,714 pour multiseuil, avec une MAE de comptage identique de 0,667.
+Sur les cinq images externes MEDISEG, les deux atteignent seulement 0,395
+de F1 et une MAE de 2,6. Une nouvelle série indépendante est nécessaire
+pour mesurer la généralisation.
+
+L'ajout direct d'ellipses et les variantes de sélection ou d'ajustement
+des contours ont été retirés du traitement. Les propositions elliptiques
+restent utilisées par le modèle de séparation. Les anciens résultats restent
+dans `results/`. Les comparaisons historiques de classification ne suffisent
+pas à remplacer le modèle enregistré. Sur la partition de formes réservée
+par groupe, la précision mesurée est de 33/46.

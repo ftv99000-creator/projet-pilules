@@ -206,16 +206,16 @@ def merge_and_fill(mask, gap=17, max_ratio=1.2, separer=True):
 
 def segment(img, method="auto", background="white", ksize=7,
             use_polarity=True, remove_shadows=True, use_convex_hull=True):
-    """Pipeline de segmentation complet. Retourne (masque propre, étapes).
-    method='auto' : fond local (recommandé) ; sinon global/otsu/adaptatif/saturation."""
+    """Segmentation locale et référence par saturation pour l'entraînement historique."""
     gray, sat, _ = preprocess(img)
-    masks = threshold_all(gray, sat, background)
-    masks["auto"] = local_mask(img, use_polarity=use_polarity,
-                               remove_shadows=remove_shadows)
-    raw = masks[method]
+    if method == "auto":
+        raw = local_mask(img, use_polarity=use_polarity, remove_shadows=remove_shadows)
+    elif method == "saturation":
+        raw = cv2.threshold(sat, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    else:
+        raise ValueError(f"Segmentation indisponible : {method}")
     clean = clean_mask(raw, ksize)
     if method == "auto" and use_convex_hull:
         clean = merge_and_fill(clean)
     steps = {"gris": gray, "saturation": sat, f"seuil_{method}": raw, "masque": clean}
-    steps.update({f"seuil_{k}": v for k, v in masks.items() if k != method})
     return clean, steps

@@ -24,7 +24,7 @@ gt = pd.read_csv("ground_truth_objects.csv")
 # mesures des objets détectés sur les images de test, associés à la boîte étiquetée qui les contient
 lignes = []
 for img, boxes in gt.groupby("image"):
-    df, _, _ = process_image(Path("images/test") / img, None)
+    df, _, _ = process_image(Path("images/test") / img, None, method="auto")
     for _, o in df.iterrows():
         hit = boxes[(boxes.x1 <= o.cx) & (o.cx <= boxes.x2) & (boxes.y1 <= o.cy) & (o.cy <= boxes.y2)]
         if len(hit):

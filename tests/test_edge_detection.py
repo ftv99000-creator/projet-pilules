@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -8,6 +9,19 @@ from src.counter import process_array
 
 
 class EdgeDetectionTests(unittest.TestCase):
+    def test_default_uses_separation(self):
+        image = np.full((100, 100, 3), 235, dtype=np.uint8)
+        with patch("src.counter.candidate_detection.detect", return_value=([], {})) as detect:
+            _, counts, _, _ = process_array(image)
+        detect.assert_called_once()
+        self.assertEqual(counts["total"], 0)
+
+    def test_removed_detection_methods_are_rejected(self):
+        image = np.full((100, 100, 3), 235, dtype=np.uint8)
+        for method in ("global", "otsu", "adaptatif", "saturation"):
+            with self.subTest(method=method), self.assertRaises(ValueError):
+                process_array(image, method=method)
+
     def test_blank_image(self):
         image = np.full((300, 400, 3), 235, dtype=np.uint8)
         objects, counts, _, steps = process_array(image, method="multiseuil")

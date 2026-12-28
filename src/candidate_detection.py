@@ -75,47 +75,6 @@ def extract(image, edge_candidates=None, min_fraction=0.003):
     return contours, np.column_stack((features, context)).astype(np.float32)
 
 
-def suppress(contours, probabilities, threshold, overlap=0.45):
-    """Sélectionne les contours de forte probabilité sans doublons."""
-    kept = []
-    for i in np.argsort(-np.asarray(probabilities)):
-        if probabilities[i] < threshold:
-            break
-        c = contours[i]
-        area = cv2.contourArea(c)
-        if area <= 0:
-            continue
-        duplicate = False
-        for other in kept:
-            intersection, _ = cv2.intersectConvexConvex(c, other)
-            other_area = cv2.contourArea(other)
-            if intersection / max(1, min(area, other_area)) > overlap:
-                duplicate = True
-                break
-        if not duplicate:
-            kept.append(c)
-    return kept
-
-
-def augment(base, contours, probabilities, threshold, min_relative=0.45):
-    """Complète la référence avec des contours distincts de taille compatible."""
-    kept = list(base)
-    areas = [cv2.contourArea(c) for c in base if cv2.contourArea(c) > 0]
-    typical = float(np.median(areas)) if areas else None
-    for i in np.argsort(-np.asarray(probabilities)):
-        if probabilities[i] < threshold:
-            break
-        c = contours[i]
-        area = cv2.contourArea(c)
-        if area <= 0 or (typical and not min_relative * typical <= area <= 2.2 * typical):
-            continue
-        if any(cv2.intersectConvexConvex(c, other)[0] / max(1, min(area, cv2.contourArea(other))) > 0.25
-               for other in kept):
-            continue
-        kept.append(c)
-    return kept
-
-
 def split_merged(base, contours, probabilities, threshold=0.7):
     """Remplace un contour fusionné par plusieurs propositions distinctes."""
     result = []
@@ -141,39 +100,6 @@ def split_merged(base, contours, probabilities, threshold=0.7):
             pieces.append(c)
         coverage = sum(cv2.contourArea(c) for c in pieces) / area
         result.extend(pieces if len(pieces) >= 2 and 0.65 <= coverage <= 1.4 else [original])
-    return result
-
-
-def refine(base, contours, probabilities, margin=0.05):
-    """Ajuste les contours existants avec des propositions mieux notées."""
-    result = list(base)
-    matches = []
-    for i, original in enumerate(base):
-        area = cv2.contourArea(original)
-        options = []
-        baseline_score = 0.4
-        for c, p in zip(contours, probabilities):
-            ca = cv2.contourArea(c)
-            intersection, _ = cv2.intersectConvexConvex(original, c)
-            iou = intersection / max(1, area + ca - intersection)
-            if iou >= 0.8:
-                baseline_score = max(baseline_score, float(p))
-            if iou >= 0.35 and 0.55 * area <= ca <= 1.8 * area:
-                options.append((float(p), iou, c))
-        for p, iou, c in options:
-            if p >= baseline_score + margin:
-                matches.append((p - baseline_score, iou, i, c))
-    changed = set()
-    for _, _, i, c in sorted(matches, key=lambda m: (m[0], m[1]), reverse=True):
-        if i in changed:
-            continue
-        area = cv2.contourArea(c)
-        if any(j != i and cv2.intersectConvexConvex(c, other)[0] /
-               max(1, min(area, cv2.contourArea(other))) > 0.4
-               for j, other in enumerate(result)):
-            continue
-        result[i] = c
-        changed.add(i)
     return result
 
 

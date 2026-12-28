@@ -46,7 +46,7 @@ with st.sidebar:
     model_choice = st.selectbox("Modèle de classification", model_choices + ["Règles (sans MLP)"])
     method = st.selectbox(
         "Méthode de détection",
-        ["separation", "multiseuil", "auto", "global", "otsu", "adaptatif", "saturation"],
+        ["separation", "multiseuil"],
     )
     min_area_pct = st.slider(
         "Aire minimale (% de l'image)",
@@ -55,44 +55,28 @@ with st.sidebar:
         value=0.30,
         step=0.05,
     )
-    use_polarity = st.checkbox("Filtrer la polarité", value=True, disabled=method in ("multiseuil", "separation"))
-    remove_shadows = st.checkbox("Supprimer les ombres", value=True, disabled=method in ("multiseuil", "separation"))
-    use_convex_hull = st.checkbox("Enveloppe convexe", value=True, disabled=method in ("multiseuil", "separation"))
     if method == "multiseuil":
         st.caption("Contours par gradients à plusieurs seuils, évalués sur les photos multi-pilules.")
     if method == "separation":
         st.caption("Séparation expérimentale de certains contours fusionnés. Le modèle utilise les annotations du projet.")
 
-tab_upload, tab_webcam = st.tabs(["Image", "Webcam"])
+uploaded = st.file_uploader(
+    "Choisir une photo",
+    type=["jpg", "jpeg", "png"],
+)
+image = read_upload(uploaded) if uploaded is not None else None
 
-with tab_upload:
-    uploaded = st.file_uploader(
-        "Choisir une photo",
-        type=["jpg", "jpeg", "png"],
-    )
-    source_name = "image_upload"
-    image = read_upload(uploaded) if uploaded is not None else None
-
-with tab_webcam:
-    webcam = st.camera_input("Prendre une photo avec la webcam")
-    if webcam is not None:
-        source_name = "webcam"
-        image = read_upload(webcam)
-    else:
-        if "image" not in locals():
-            image = None
-
-if image is None and (uploaded is not None or webcam is not None):
+if image is None and uploaded is not None:
     st.error("Impossible de lire cette image. Choisissez un fichier JPG ou PNG valide.")
     st.stop()
 
 if image is None:
-    st.info("Chargez une image ou prenez une photo avec la webcam.")
+    st.info("Chargez une image pour commencer.")
     st.stop()
 
 if method == "separation" and not Path("models/contours_separation.joblib").is_file():
-    st.error("Le modèle de séparation est absent. Choisissez la méthode multiseuil.")
-    st.stop()
+    st.warning("Le modèle de séparation est absent. La méthode multiseuil est utilisée.")
+    method = "multiseuil"
 
 model = load_model(model_choice)
 min_area = min_area_pct / 100 * image.shape[0] * image.shape[1]
@@ -101,9 +85,6 @@ objects, counts, annotated, steps = process_array(
     image, model=model,
     method=method,
     min_area=min_area,
-    use_polarity=use_polarity,
-    remove_shadows=remove_shadows,
-    use_convex_hull=use_convex_hull,
 )
 
 st.subheader("Résultat")
@@ -165,8 +146,7 @@ if st.checkbox("Vérifier et corriger les boîtes", value=False):
     if show_grid:
         st.image(to_rgb(review.draw(image, table, grid=True)), channels="RGB",
                  use_container_width=True, caption="Détections initiales et coordonnées")
-    settings = repr((image.shape, method, model_choice, min_area_pct, use_polarity,
-                     remove_shadows, use_convex_hull)).encode()
+    settings = repr((image.shape, method, model_choice, min_area_pct)).encode()
     key = hashlib.blake2b(image.tobytes() + settings, digest_size=12).hexdigest()
     edited = st.data_editor(
         table, key=f"review_{key}", num_rows="dynamic", hide_index=True,

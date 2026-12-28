@@ -42,13 +42,10 @@ def confusion(model, test_dir="images/test", gt_file="ground_truth_objects.csv",
     return pd.crosstab(p.reel, p.predit).reindex(index=CLASSES, columns=CLASSES, fill_value=0)
 
 
-THRESHOLD_METHODS = ["global", "otsu", "adaptatif", "saturation", "auto"]
-
-
-def compare_threshold_methods(gt, test_dir="images/test", output=None):
-    """Compare les méthodes de seuillage sur le comptage des objets."""
+def compare_detection_methods(gt, test_dir="images/test", output=None):
+    """Compare les méthodes de détection conservées sur le comptage."""
     rows = []
-    for method in THRESHOLD_METHODS:
+    for method in ("multiseuil", "separation"):
         res, _ = evaluate(None, gt, test_dir=test_dir, method=method)
         rows.append({
             "méthode": method,
@@ -64,10 +61,10 @@ def compare_threshold_methods(gt, test_dir="images/test", output=None):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Évalue la classification et les méthodes de seuillage")
+    ap = argparse.ArgumentParser(description="Évalue la classification et la détection")
     ap.add_argument("--test-dir", default="images/test")
     ap.add_argument("--gt", default="ground_truth.csv")
-    ap.add_argument("--threshold-output", default="results/comparatif_seuillage.csv")
+    ap.add_argument("--comparison-output", default="results/comparatif_detection.csv")
     args = ap.parse_args()
 
     gt = pd.read_csv(args.gt)
@@ -81,8 +78,7 @@ if __name__ == "__main__":
             print(f"Matrice de confusion ({nom}) :\n{cm}")
             cm.to_csv(f"results/confusion_{nom}.csv")
 
-    print("\nComparaison des méthodes de seuillage (comptage)")
-    threshold_table = compare_threshold_methods(gt, test_dir=args.test_dir,
-                                                 output=args.threshold_output)
-    print(threshold_table.to_string(index=False))
-    print(f"\nTableau -> {args.threshold_output}")
+    print("\nComparaison des méthodes de détection (comptage, règles)")
+    table = compare_detection_methods(gt, test_dir=args.test_dir, output=args.comparison_output)
+    print(table.to_string(index=False))
+    print(f"\nTableau -> {args.comparison_output}")

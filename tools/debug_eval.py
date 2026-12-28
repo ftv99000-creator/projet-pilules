@@ -20,7 +20,7 @@ out.mkdir(parents=True, exist_ok=True)
 
 for i, (img, boxes) in enumerate(g.groupby("image")):
     path = Path("images/test") / img
-    df, _, ann = process_image(path, model)
+    df, _, ann = process_image(path, model, method="auto")
 
     # masque utilisé par le programme (mêmes réglages que process_image)
     mask, _ = segmentation.segment(segmentation.load_image(path))

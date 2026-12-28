@@ -87,7 +87,7 @@ def load_test():
     truth = pd.read_csv(GT_OBJECTS)
     rows = []
     for image_name, boxes in truth.groupby("image"):
-        objects, _, _ = process_image(TEST_DIR / image_name, None)
+        objects, _, _ = process_image(TEST_DIR / image_name, None, method="auto")
         for _, obj in objects.iterrows():
             hit = boxes[
                 (boxes.x1 <= obj.cx)

@@ -78,7 +78,7 @@ python tools/ablation.py --output results/ablation.csv  # étude d'ablation des 
 python tools/compare_classifiers.py          # comparaison MLP, SVM, forêt, KNN
 python tools/make_multi_object.py            # génère les scènes multi-objets et leur modèle
 python tools/evaluate_multi_object.py --model models/multi_object_mlp.joblib --output results/multi_object
-streamlit run app.py                         # démonstration interactive image/webcam
+streamlit run app.py                         # démonstration interactive sur une image
 python tools/debug_eval.py                   # results/debug/NN.png (détections + boîtes + masque)
 python -m src.counter chemin/image.jpg       # une image (options : --model none, --method, --background)
 ```
@@ -152,7 +152,7 @@ Le MLP entraîné uniquement sur les bonbons synthétiques atteint 97,66 % de cl
 Démonstration interactive Streamlit :
 
 - lancer `streamlit run app.py` depuis la racine du projet ;
-- charger une image JPG/PNG ou prendre une photo via la webcam ;
+- charger une image JPG/PNG ;
 - choisir le modèle, le seuillage, l'aire minimale et les options du masque ;
 - afficher les décomptes, l'annotation, les étapes intermédiaires, les mesures et télécharger le CSV.
 
@@ -491,3 +491,24 @@ Les deux fichiers ont été vérifiés structurellement. Le rapport détaillé
 contient trois notes de bas de page natives. Le rendu visuel et la pagination
 n'ont pas pu être vérifiés avec LibreOffice, absent de l'environnement de
 rendu. La mise en page finale reste à contrôler dans Word.
+
+## M40 : révision académique et évaluations complémentaires
+
+Le rapport académique révisé est disponible en PDF et Word dans `rapport/`.
+Il comprend cinq chapitres, les captures fournies, un graphique des neuf
+photos sélectionnées, un diagnostic externe, une bibliographie et une annexe
+de validation des formes. Les neuf photos ont été choisies pour leur comptage
+correct. Leur résultat ne constitue pas une mesure de généralisation.
+
+L’évaluation de la partition query de MEDISEG-Deploy est reproductible avec
+`python tools/evaluate_mediseg.py`. Les deux méthodes donnent sur cinq images
+une MAE de 2,6, 16 VP, 25 FP et 24 FN, soit un F1 de 0,395 à IoU 0,5.
+Les annotations externes ne fournissent pas les formes. La matrice de confusion
+interne est obtenue séparément avec `python tools/evaluate_shape_holdout.py`.
+Sur 46 exemples réservés par groupe de nom source, 33 sont correctement classés.
+Les résultats détaillés sont conservés dans `results/mediseg_query/` et
+`results/shape_holdout/`. Un réseau a atteint la limite d’itérations.
+
+Le contenu et la génération des documents sont dans `tools/academic_content.py`
+et `tools/build_academic_report.py`. Le PDF a été rendu pour contrôle visuel.
+La pagination du fichier Word peut varier selon la version de Word.

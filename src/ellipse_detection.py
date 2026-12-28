@@ -81,29 +81,3 @@ def proposals(image, min_fraction=0.003):
                     for start in range(0, n - length + 1, max(1, length // 2)):
                         evaluate(points[start:start + length])
     return [(score, np.rint(c / scale).astype(np.int32)) for score, c in candidates]
-
-
-def detect(image, threshold=0.8):
-    """Ajoute les ellipses bien soutenues et peu couvertes par les contours existants."""
-    return combine(edge_detection.detect(image), proposals(image), threshold)
-
-
-def combine(base, extra, threshold):
-    """Écarte les ellipses qui recouvrent déjà un contour retenu."""
-    kept = list(base)
-    for score, candidate in sorted(extra, key=lambda item: item[0], reverse=True):
-        if score < threshold:
-            break
-        area = cv2.contourArea(candidate)
-        if area <= 0:
-            continue
-        overlaps = False
-        for other in kept:
-            intersection, _ = cv2.intersectConvexConvex(candidate, other)
-            other_area = cv2.contourArea(other)
-            if intersection / max(1, min(area, other_area)) > 0.3:
-                overlaps = True
-                break
-        if not overlaps:
-            kept.append(candidate)
-    return kept
