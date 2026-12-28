@@ -19,7 +19,7 @@ def main():
     modele = classifier.load()
     lignes = []
     for _, r in pd.read_csv(DOSSIER / "ground_truth.csv").iterrows():
-        _, compte, annotee = process_image(DOSSIER / r["image"], modele)
+        _, compte, annotee = process_image(DOSSIER / r["image"], modele, method="separation")
         cv2.imwrite(str(SORTIE / r["image"]), annotee)
         lignes.append({"image": r["image"], "reel": r["total"], "compte": compte["total"]})
     d = pd.DataFrame(lignes)

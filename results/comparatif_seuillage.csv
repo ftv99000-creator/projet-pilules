@@ -1,6 +1,6 @@
 méthode,MAE,comptage_exact_%
-global,0.767,23.26
-otsu,0.93,6.98
-adaptatif,0.07,93.02
+global,0.698,30.23
+otsu,1.0,0.0
+adaptatif,0.093,90.7
 saturation,1.0,0.0
 auto,0.023,97.67

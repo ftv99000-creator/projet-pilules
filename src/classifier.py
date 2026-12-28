@@ -1,7 +1,6 @@
 """Étape 7 : classification par réseau de neurones non profond (MLP)."""
 import joblib
 import numpy as np
-from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler

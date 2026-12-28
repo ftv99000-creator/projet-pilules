@@ -1,7 +1,7 @@
 # Journal du projet : détection, comptage et classification de pilules
 
 > Ce fichier est mis à jour à chaque modification du projet (code, données, résultats, décisions).
-> **Dernière mise à jour : entrée M27** (démonstration interactive Streamlit livrée).
+> **Dernière mise à jour : entrée M39** (rapport détaillé et nettoyage du projet).
 
 ---
 
@@ -296,6 +296,14 @@ Résultats actuels (ils remplacent R11 et l'ancienne ablation) :
 Essai : fond estimé par le bord, contours de Canny, watershed. Réglé sur les photos 1 à 9 (77,8 %), vérifié sur les photos 10 à 18 (11,1 % contre 33,3 % avec la méthode actuelle). Essai rejeté.
 Limite : le pipeline n'est pas fiable sur des pilules en amas.
 
+## M31 : filtrage des petits artefacts sur photos réelles
+
+L'aire minimale par défaut passe de 0,20 % à 0,30 % de l'image. Sur les 18 photos réelles
+du dossier `photos_reelles`, la MAE passe de 1,50 à 1,33 et le comptage exact reste à
+38,9 %. Sur les 43 images de test Shape_Medicine, le comptage exact reste à 97,67 % avec
+une MAE à 0,023. Le modèle `models/multi_object_mlp.joblib` n'est pas conservé par défaut
+pour ces photos : son score de classification sur le jeu de test chute de 83,72 % à 51,16 %.
+
 ---
 
 ## 7. Problèmes rencontrés et leçons
@@ -340,3 +348,146 @@ Limite : le pipeline n'est pas fiable sur des pilules en amas.
 
 National Chung Cheng University, *Shape_Medicine*, Roboflow Universe, licence CC BY 4.0 :
 https://universe.roboflow.com/national-chung-cheng-university-miweg/shape_medicine
+
+## M32 : validation séparée sur les photos multi-pilules
+
+Une partition fixe répartit les 18 photos par numéro impair (validation) et pair
+(test). Le script `tools/evaluate_real_detection.py` compare le réglage courant à
+la variante sans suppression des ombres. Le balayage des paramètres locaux est
+limité à la validation.
+
+| Groupe | Méthode | MAE | Comptage exact |
+|---|---|---:|---:|
+| Validation, 9 photos | Auto | 1,000 | 33,3 % |
+| Validation, 9 photos | Sans suppression des ombres | 0,778 | 44,4 % |
+| Test, 9 photos | Auto | 1,667 | 44,4 % |
+| Test, 9 photos | Sans suppression des ombres | 2,222 | 33,3 % |
+
+La variante n'est pas retenue par défaut. Sur les 18 photos, le réglage courant
+atteint 38,9 % de comptage exact et une MAE de 1,333. Les détails et le balayage
+figurent dans `results/real_detection/`. Les photos ont déjà été examinées dans
+des essais précédents. La partition est reproductible, mais une nouvelle série
+annotée reste nécessaire pour une évaluation indépendante.
+
+## M33 : contours multiseuils
+
+La méthode `multiseuil` combine des contours Canny à plusieurs seuils sur les
+canaux Lab avec le masque local. Un filtrage géométrique et une suppression des
+doublons produisent les contours retenus. Streamlit propose cette méthode par
+défaut. La ligne de commande permet de la sélectionner avec `--method multiseuil`.
+
+| Groupe | Référence, MAE / exact | Multiseuil, MAE / exact |
+|---|---:|---:|
+| Validation, 9 photos | 1,000 / 33,3 % | 0,556 / 55,6 % |
+| Test, 9 photos | 1,667 / 44,4 % | 0,667 / 55,6 % |
+| Ensemble, 18 photos | 1,333 / 38,9 % | 0,611 / 55,6 % |
+
+Le test réutilise des photos déjà examinées dans l'historique du projet.
+L'amélioration porte sur le comptage. Des annotations individuelles et de
+nouvelles photos sont nécessaires pour mesurer la précision, le rappel et la
+classification des détections. Les détails sont dans `results/edge_detection/`.
+
+## M34 : séparation guidée par les contours
+
+Des boîtes approximatives ont été annotées sur les 18 photos dans une grille
+400 × 300. Les propositions de contours et d'ellipses alimentent une forêt
+aléatoire entraînée sur les neuf photos impaires. La méthode `separation`
+remplace certains contours fusionnés par plusieurs propositions compatibles.
+Elle est disponible dans Streamlit et avec `--method separation`.
+
+| Mesure sur les 9 photos paires | Multiseuil | Séparation |
+|---|---:|---:|
+| F1 par objet, IoU ≥ 0,5 | 0,714 | 0,744 |
+| Vrais positifs | 30 | 32 |
+| Faux positifs | 14 | 14 |
+| Faux négatifs | 10 | 8 |
+| Comptage exact | 55,6 % | 55,6 % |
+| MAE | 0,667 | 0,667 |
+
+Les résultats utilisent les boîtes manuelles approximatives et des photos déjà
+examinées dans l'historique. La séparation améliore légèrement l'appariement
+des objets sur ce test. Le comptage reste inchangé. Une nouvelle série annotée
+est nécessaire pour confirmer le gain. Voir `results/candidate_detection/`.
+
+## M35 : vérification des détections
+
+Des essais de sélection par gradients, de segmentation de pixels, de recherche
+de formes répétées et d'affinement par GrabCut n'ont pas confirmé de gain
+automatique suffisant. La méthode `separation` reste disponible.
+
+Streamlit permet de vérifier les boîtes, d'ajouter ou supprimer une détection
+et de corriger sa classe. Le comptage, l'image et le CSV corrigés sont calculés
+à partir de ces modifications manuelles. Les boîtes sont aussi incluses dans
+les mesures produites par le compteur.
+
+## M36 : retrait des photos mal comptées
+
+Le comptage a été recalculé avec `separation` sur les 18 photos. Les photos
+03, 07, 08, 09, 12, 13, 14, 15 et 16 ont été retirées du jeu actif et archivées
+dans `photos_reelles/archives/comptage_incorrect/`. Les annotations actives
+et les résultats illustrés ont été mis à jour. Les versions originales sont
+conservées dans l'archive avec les comptes ayant servi à la sélection.
+
+Les 9 photos restantes sont exactes pour ce modèle par construction. Elles ne
+permettent plus d'estimer sa performance sur des photos nouvelles. Les mesures
+sur 18 photos consignées auparavant restent historiques.
+
+## M37 : analyse et nettoyage du projet
+
+Les fichiers Python, les données, les modèles et la documentation ont été
+examinés. Les 22 fichiers de cache Python présents ont été supprimés. Un
+fichier `.gitignore` exclut désormais les caches et les environnements locaux.
+Les photos, les modèles et les archives ont été conservés.
+
+Le `README.md` a été réorganisé pour expliquer le démarrage, les méthodes,
+les données actives et le biais de sélection. La documentation distingue les
+essais historiques sur 18 photos du jeu actif de 9 photos.
+
+L'évaluation `tools/evaluate_separation.py` charge désormais le modèle
+enregistré et son seuil. Le réentraînement reste explicite avec `--save-model`.
+L'option `--model` permet de choisir un fichier distinct. L'interface
+Streamlit vérifie la présence des modèles de classification proposés et
+signale les images illisibles ou l'absence du modèle de séparation.
+Un import Python redondant a également été retiré.
+
+Les huit tests unitaires ont réussi. La syntaxe des 35 fichiers Python
+examinés est valide. Un traitement sur une photo réelle a abouti. Le démarrage
+du serveur Streamlit n'a pas été confirmé dans le délai de vérification.
+
+## M38 : vérification sur les photos actives
+
+Une évaluation du modèle de séparation enregistré a été exécutée sur les
+5 photos de test encore actives. Les boîtes de référence sont approximatives
+et ne comportent pas de classe de forme.
+
+| Méthode | MAE | Comptage exact | VP | FP | FN | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Multiseuil | 0,2 | 80 % | 17 | 3 | 4 | 0,829 |
+| Séparation | 0 | 100 % | 19 | 2 | 2 | 0,905 |
+
+L'appariement utilise une IoU minimale de 0,5. Le résultat de 100 % porte
+sur des photos sélectionnées pour leur comptage exact. Il ne mesure pas la
+performance sur un jeu indépendant. Deux faux positifs et deux faux négatifs
+subsistent avec la séparation sur ces cinq images.
+
+## M39 : rédaction du rapport
+
+Deux documents Word modifiables ont été créés dans `rapport/`.
+
+- `rapport_detection_pilules.docx` présente la méthode, les données,
+  les résultats, les limites et les pistes d'amélioration.
+- `rapport_detection_pilules_detaille.docx` développe les étapes de
+  segmentation, de morphologie, de sélection des contours et de classification.
+  Il détaille les indicateurs, les résultats d'ablation, les essais
+  synthétiques et le protocole de validation. Il contient environ 5 150 mots,
+  trois tableaux et une illustration issue de `reel_05.jpg`.
+
+Les résultats historiques et les mesures sur le jeu actif sont distingués.
+Les différences entre certains chiffres du journal et des fichiers CSV sont
+signalées dans le rapport. Les sources techniques et le jeu Shape_Medicine
+sont référencés.
+
+Les deux fichiers ont été vérifiés structurellement. Le rapport détaillé
+contient trois notes de bas de page natives. Le rendu visuel et la pagination
+n'ont pas pu être vérifiés avec LibreOffice, absent de l'environnement de
+rendu. La mise en page finale reste à contrôler dans Word.
